@@ -6,285 +6,331 @@
 <title>GOLD AI AGENT</title>
 
 <style>
-*{box-sizing:border-box}
-body{
-background:#080d18;
-color:white;
-font-family:Arial,sans-serif;
-padding:15px;
-margin:0;
+* {
+  box-sizing: border-box;
 }
-h1{
-color:gold;
-text-align:center;
+
+body {
+  margin: 0;
+  padding: 15px;
+  background: #080d18;
+  color: white;
+  font-family: Arial, sans-serif;
 }
-.subtitle{
-text-align:center;
-color:#aaa;
+
+.container {
+  max-width: 500px;
+  margin: auto;
 }
-.card{
-background:#151e30;
-padding:20px;
-margin:15px 0;
-border-radius:15px;
-text-align:center;
+
+.header {
+  text-align: center;
+  padding: 20px;
+  color: #f5c542;
+  font-size: 26px;
+  font-weight: bold;
 }
-.price{
-font-size:34px;
-color:gold;
-font-weight:bold;
-margin:12px;
+
+.subtitle {
+  text-align: center;
+  color: #9ba8bd;
+  font-size: 13px;
+  margin-bottom: 20px;
 }
-.signal{
-font-size:36px;
-font-weight:bold;
+
+.card {
+  background: #141e30;
+  border: 1px solid #293750;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 15px;
 }
-.grid{
-display:grid;
-grid-template-columns:1fr 1fr;
-gap:12px;
+
+.label {
+  color: #aab6c9;
+  font-size: 14px;
 }
-.box{
-background:#263449;
-padding:18px 8px;
-border-radius:12px;
-text-align:center;
+
+.price {
+  color: #f5c542;
+  font-size: 34px;
+  font-weight: bold;
+  margin-top: 10px;
 }
-.value{
-font-size:21px;
-color:gold;
-margin-top:10px;
+
+.signal {
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: #f5c542;
+  padding: 15px;
 }
-button{
-width:100%;
-padding:15px;
-margin-top:10px;
-background:gold;
-border:0;
-border-radius:9px;
-font-weight:bold;
-font-size:15px;
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #293750;
 }
-small{
-color:#aaa;
+
+.value {
+  color: #f5c542;
+  font-weight: bold;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 9px;
+  background: #f5c542;
+  color: #111827;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 10px;
+}
+
+.status {
+  text-align: center;
+  color: #ffcc66;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.footer {
+  text-align: center;
+  color: #78869d;
+  font-size: 12px;
+  padding: 15px;
 }
 </style>
 </head>
 
 <body>
 
-<h1>GOLD AI AGENT</h1>
-<p class="subtitle">Smart Gold Market Analysis</p>
+<div class="container">
+
+<div class="header">GOLD AI AGENT</div>
+<div class="subtitle">SMART GOLD MARKET ANALYSIS</div>
 
 <div class="card">
-Gold Futures Price
-<div class="price" id="price">--</div>
-<div id="status">Connecting...</div>
+<div class="label">GOLD PRICE (GC=F)</div>
+<div class="price" id="goldPrice">DATA UNAVAILABLE</div>
+<div class="status" id="marketStatus">Waiting for market data...</div>
 </div>
 
 <div class="card">
-TRADING SIGNAL
+<div class="label">AI TRADING SIGNAL</div>
 <div class="signal" id="signal">WAIT</div>
-<div id="reason">Waiting for market data</div>
+<div class="status" id="signalReason">Waiting for analysis...</div>
 </div>
 
-<div class="grid">
-<div class="box">
-RSI 14
-<div class="value" id="rsi">--</div>
+<div class="card">
+<div class="label">TECHNICAL INDICATORS</div>
+
+<div class="row">
+<span>RSI (14)</span>
+<span class="value" id="rsi">--</span>
 </div>
 
-<div class="box">
-EMA 20
-<div class="value" id="ema20">--</div>
+<div class="row">
+<span>EMA 20</span>
+<span class="value" id="ema20">--</span>
 </div>
 
-<div class="box">
-EMA 50
-<div class="value" id="ema50">--</div>
+<div class="row">
+<span>EMA 50</span>
+<span class="value" id="ema50">--</span>
 </div>
 
-<div class="box">
-DATA POINTS
-<div class="value" id="points">--</div>
+<div class="row">
+<span>Last Update</span>
+<span class="value" id="lastUpdate">--</span>
 </div>
 </div>
 
 <div class="card">
-<button onclick="refresh()">REFRESH GOLD</button>
-<button onclick="voice()">ENABLE VOICE ALERT</button>
-<div id="voiceStatus">Voice Disabled</div>
+<div class="label">VOICE ALERT</div>
+<button onclick="enableVoice()">ENABLE VOICE ALERT</button>
+<div class="status" id="voiceStatus">Voice alert is OFF</div>
 </div>
 
-<p class="subtitle">
-Data Source: Yahoo Finance GC=F
-</p>
+<div class="card">
+<button onclick="getGoldData()">REFRESH GOLD DATA</button>
+<div class="status" id="connectionStatus">Connecting...</div>
+</div>
 
-<p class="subtitle">
-<small>Educational indicator tool. Not financial advice.</small>
-</p>
+<div class="footer">
+GOLD AI AGENT | Analysis Tool Only
+</div>
+
+</div>
 
 <script>
 
-let oldSignal="WAIT";
-let sound=false;
+let voiceEnabled = false;
 
-function ema(data,period){
-let k=2/(period+1);
-let value=data[0];
+function calculateEMA(data, period) {
+  let multiplier = 2 / (period + 1);
+  let ema = data[0];
 
-for(let i=1;i<data.length;i++){
-value=data[i]*k+value*(1-k);
+  for (let i = 1; i < data.length; i++) {
+    ema = (data[i] * multiplier) + (ema * (1 - multiplier));
+  }
+
+  return ema;
 }
 
-return value;
+function calculateRSI(data, period = 14) {
+  if (data.length <= period) return null;
+
+  let gains = 0;
+  let losses = 0;
+
+  for (let i = 1; i <= period; i++) {
+    let change = data[i] - data[i - 1];
+
+    if (change > 0) {
+      gains += change;
+    } else {
+      losses += Math.abs(change);
+    }
+  }
+
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+
+  for (let i = period + 1; i < data.length; i++) {
+    let change = data[i] - data[i - 1];
+
+    let gain = change > 0 ? change : 0;
+    let loss = change < 0 ? Math.abs(change) : 0;
+
+    avgGain = ((avgGain * (period - 1)) + gain) / period;
+    avgLoss = ((avgLoss * (period - 1)) + loss) / period;
+  }
+
+  if (avgLoss === 0) return 100;
+
+  let rs = avgGain / avgLoss;
+
+  return 100 - (100 / (1 + rs));
 }
 
-function rsi(data){
-let gains=0;
-let losses=0;
+function speak(message) {
+  if (!voiceEnabled) return;
 
-for(let i=data.length-14;i<data.length;i++){
-let change=data[i]-data[i-1];
+  let speech = new SpeechSynthesisUtterance(message);
+  speech.lang = "en-US";
 
-if(change>0){
-gains+=change;
-}else{
-losses-=change;
-}
+  speechSynthesis.speak(speech);
 }
 
-if(losses===0)return 100;
+function enableVoice() {
+  voiceEnabled = true;
 
-let rs=gains/losses;
+  document.getElementById("voiceStatus").innerText =
+    "Voice alert is ON";
 
-return 100-(100/(1+rs));
+  speak("Gold AI agent voice alert enabled");
 }
 
-function say(message){
-if(sound){
-let speech=new SpeechSynthesisUtterance(message);
-speechSynthesis.speak(speech);
-}
-}
+async function getGoldData() {
+  let connection = document.getElementById("connectionStatus");
 
-function voice(){
-sound=true;
+  connection.innerText = "Loading gold data...";
 
-document.getElementById("voiceStatus").innerText=
-"Voice Enabled";
+  try {
+    let url =
+      "https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=5d&interval=5m";
 
-say("Gold voice alert enabled");
-}
+    let response = await fetch(url);
 
-async function refresh(){
+    if (!response.ok) {
+      throw new Error("Data unavailable");
+    }
 
-let status=document.getElementById("status");
+    let result = await response.json();
 
-status.innerText="Loading market data...";
+    let chart = result.chart.result[0];
+    let prices = chart.indicators.quote[0].close;
 
-try{
+    prices = prices.filter(
+      price => price !== null && Number.isFinite(price)
+    );
 
-let url=
-"https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=5d&interval=5m";
+    if (prices.length < 50) {
+      throw new Error("Not enough price data");
+    }
 
-let response=await fetch(url);
+    let price = prices[prices.length - 1];
 
-if(!response.ok){
-throw new Error("Data unavailable");
-}
+    let ema20 = calculateEMA(prices.slice(-100), 20);
+    let ema50 = calculateEMA(prices.slice(-150), 50);
+    let rsi = calculateRSI(prices, 14);
 
-let json=await response.json();
+    if (rsi === null) {
+      throw new Error("RSI unavailable");
+    }
 
-let result=json.chart.result[0];
+    document.getElementById("goldPrice").innerText =
+      "$" + price.toFixed(2);
 
-let prices=result.indicators.quote[0].close;
+    document.getElementById("ema20").innerText =
+      ema20.toFixed(2);
 
-let data=prices.filter(
-value=>value!==null&&Number.isFinite(value)
-);
+    document.getElementById("ema50").innerText =
+      ema50.toFixed(2);
 
-if(data.length<50){
-throw new Error("Insufficient data");
-}
+    document.getElementById("rsi").innerText =
+      rsi.toFixed(2);
 
-let price=data[data.length-1];
+    document.getElementById("lastUpdate").innerText =
+      new Date().toLocaleTimeString();
 
-let ema20=ema(data,20);
-let ema50=ema(data,50);
-let rsiValue=rsi(data);
+    let signal = "WAIT";
+    let reason = "No clear trend";
 
-document.getElementById("price").innerText=
-"$"+price.toFixed(2);
+    if (price > ema20 && ema20 > ema50 && rsi > 50) {
+      signal = "BUY";
+      reason = "Bullish trend detected";
+    } else if (price < ema20 && ema20 < ema50 && rsi < 50) {
+      signal = "SELL";
+      reason = "Bearish trend detected";
+    }
 
-document.getElementById("ema20").innerText=
-ema20.toFixed(2);
+    document.getElementById("signal").innerText = signal;
 
-document.getElementById("ema50").innerText=
-ema50.toFixed(2);
+    document.getElementById("signalReason").innerText =
+      reason;
 
-document.getElementById("rsi").innerText=
-rsiValue.toFixed(2);
+    speak("Gold signal " + signal);
 
-document.getElementById("points").innerText=
-data.length;
+    connection.innerText = "Data updated successfully";
 
-let signal="WAIT";
-let reason="No clear trend";
+  } catch (error) {
 
-if(price>ema20&&ema20>ema50&&rsiValue>50){
+    document.getElementById("goldPrice").innerText =
+      "DATA UNAVAILABLE";
 
-signal="BUY";
-reason="Bullish Trend";
+    document.getElementById("signal").innerText =
+      "WAIT";
 
-}else if(price<ema20&&ema20<ema50&&rsiValue<50){
+    document.getElementById("signalReason").innerText =
+      "Live data unavailable. No signal.";
 
-signal="SELL";
-reason="Bearish Trend";
+    document.getElementById("rsi").innerText = "--";
+    document.getElementById("ema20").innerText = "--";
+    document.getElementById("ema50").innerText = "--";
 
-}
-
-document.getElementById("signal").innerText=
-signal;
-
-document.getElementById("reason").innerText=
-reason;
-
-status.innerText="Data Updated Successfully";
-
-if(signal!==oldSignal&&
-(signal==="BUY"||signal==="SELL")){
-
-say("Gold "+signal+" signal");
-
+    connection.innerText =
+      "Connection failed. Please try again.";
+  }
 }
 
-oldSignal=signal;
+getGoldData();
 
-}catch(error){
-
-status.innerText=error.message;
-
-document.getElementById("price").innerText="--";
-document.getElementById("rsi").innerText="--";
-document.getElementById("ema20").innerText="--";
-document.getElementById("ema50").innerText="--";
-document.getElementById("points").innerText="--";
-
-document.getElementById("signal").innerText="WAIT";
-
-document.getElementById("reason").innerText=
-"No valid market data";
-
-oldSignal="WAIT";
-
-}
-
-}
-
-refresh();
-
-setInterval(refresh,60000);
+setInterval(getGoldData, 60000);
 
 </script>
 
